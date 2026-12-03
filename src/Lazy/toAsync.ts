@@ -1,7 +1,11 @@
 import { isPromise } from "../_internal/utils";
 
 /**
- * Returns AsyncIterable, `toAsync` used when you want to handle Promise values inside Iterable.
+ * Converts an `Iterable` to an `AsyncIterable`. It awaits each Promise value
+ * as the iterable is consumed.
+ *
+ * When filtering a synchronous `Iterable` with an async predicate, call
+ * `toAsync` first so `filter` can await the result.
  *
  * @example
  * ```ts
@@ -11,13 +15,21 @@ import { isPromise } from "../_internal/utils";
  * }
  * // acc: 15
  *
- * // with pipe
+ * // map receives the resolved numbers.
  * await pipe(
- *  [Promise.resolve(1),Promise.resolve(2),Promise.resolve(3)],
- *  toAsync,
- *  map(a => a + 10),
- *  toArray, // [11, 12, 13]
- * );
+ *   [Promise.resolve(1), Promise.resolve(2), Promise.resolve(3)],
+ *   toAsync,
+ *   map((value) => value + 10),
+ *   toArray,
+ * ); // [11, 12, 13]
+ *
+ * // filter awaits the predicate for each number.
+ * await pipe(
+ *   [1, 2, 3],
+ *   toAsync,
+ *   filter(async (value) => value > 1),
+ *   toArray,
+ * ); // [2, 3]
  * ```
  *
  * {@link https://codesandbox.io/s/fxts-toasync-00nxr | Try It}
