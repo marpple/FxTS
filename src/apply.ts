@@ -16,21 +16,19 @@ import type Arrow from "./types/Arrow";
  * ```
  */
 
-function apply<F extends Arrow, T extends Parameters<F>>(
+function apply<F extends Arrow, T extends Readonly<Parameters<F>>>(
   f: F,
 ): (args: T) => ReturnType<typeof f>;
 
-function apply<F extends Arrow, T extends Parameters<F>>(
+function apply<F extends Arrow, T extends Readonly<Parameters<F>>>(
   f: F,
   args: T,
 ): ReturnType<typeof f>;
 
-function apply<F extends Arrow, T extends Parameters<F>>(
+function apply<F extends Arrow, T extends Readonly<Parameters<F>>>(
   f: F,
   args?: T,
-):
-  | ReturnType<typeof f>
-  | ((args: Parameters<typeof f>) => ReturnType<typeof f>) {
+): ReturnType<typeof f> | ((args: T) => ReturnType<typeof f>) {
   if (args === undefined) {
     return (args) => f(...args);
   } else {
