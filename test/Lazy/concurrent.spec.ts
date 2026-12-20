@@ -170,6 +170,22 @@ describe("concurrent regressions", function () {
     expect(await result).toEqual({ done: true, value: undefined });
   });
 
+  it("should settle every pending consumer when the final batch completes early", async function () {
+    for (const values of [[1], []]) {
+      const iter = concurrent(2, toAsync(values))[Symbol.asyncIterator]();
+      const results = await Promise.race([
+        Promise.all([iter.next(), iter.next(), iter.next()]),
+        sleep(500).then(() => "TIMEOUT" as const),
+      ]);
+      const expected = [
+        { value: values[0], done: values.length === 0 },
+        { value: undefined, done: true },
+        { value: undefined, done: true },
+      ];
+      expect(results).toEqual(expected);
+    }
+  });
+
   it("should settle every pending consumer when the source throws", async function () {
     async function* source() {
       yield 1;
