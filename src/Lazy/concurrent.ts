@@ -126,6 +126,15 @@ function concurrent<A>(
         resolve(p.value);
         if (p.value.done) {
           finished = true;
+          // The source ended before every concurrent next() got a result.
+          // Settle the remaining waiters as done instead of leaving them pending.
+          while (settlementQueue.length > 0) {
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            const [resolve] = settlementQueue.shift()!;
+            resolve({ value: undefined, done: true });
+          }
+          buffer.length = 0;
+          break;
         }
       } else {
         reject(p.reason);
