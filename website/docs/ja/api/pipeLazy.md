@@ -6,7 +6,7 @@ id: pipeLazy
 
 ## pipeLazy() function
 
-左から右への関数合成を実行する関数を作成します。すべての引数は単項である必要があります。
+各ステップを左から右へ順に適用する関数を返します。各ステップは引数を 1 つだけ受け取ります。TypeScript が残りのステップの型を推論できるように、最初のステップに入力の型を指定してください。
 
 **Signature:**
 
@@ -20,39 +20,45 @@ declare function pipeLazy<T1, R>(
 ## Example
 
 ```ts
-pipeLazy(
-  map((a) => a + 10),
-  filter((a) => a % 2 === 0),
-  toArray,
-)([1, 2, 3, 4, 5]); // [12, 14]
+// Only the first step needs a parameter type.
+const addAndDouble = pipeLazy(
+  (n: number) => n + 1,
+  (n) => n * 2,
+);
+addAndDouble(1); // 4
+await addAndDouble(Promise.resolve(1)); // 4
 
-await pipeLazy(
-  map((a) => a + 10),
-  filter((a) => a % 2 === 0),
-  toArray,
-)(Promise.resolve([1, 2, 3, 4, 5])); // [12, 14]
+// If a step returns a promise, the next step receives its resolved value.
+const addAndFormat = pipeLazy(
+  (n: number) => n + 1,
+  async (n) => n * 2,
+  (n) => `result: ${n}`,
+);
+await addAndFormat(1); // "result: 4"
 
-// if you want to use asynchronous callback
-await pipeLazy(
-  toAsync,
-  map(async (a) => a + 10),
-  filter((a) => a % 2 === 0),
-  toArray,
-)(Promise.resolve([1, 2, 3, 4, 5])); // [12, 14]
+// Specialize a generic first step without wrapping it in a callback.
+const first = pipeLazy(head<string>);
+first("hello"); // "h"
+first(""); // undefined
 
-// with toAsync
-await pipeLazy(
-  toAsync,
-  map((a) => a + 10),
-  filter((a) => a % 2 === 0),
+const addAndFilter = pipeLazy(
+  (values: number[]) => map((n) => n + 10, values),
+  filter((n) => n % 2 === 0),
   toArray,
-)([
-  Promise.resolve(1),
-  Promise.resolve(2),
-  Promise.resolve(3),
-  Promise.resolve(4),
-  Promise.resolve(5),
-]); // [12, 14]
+);
+const values = [1, 2, 3, 4, 5];
+addAndFilter(values); // [12, 14]
+await addAndFilter(Promise.resolve(values)); // [12, 14]
+
+// Use toAsync for asynchronous callbacks or promised elements.
+const addAndFilterAsync = pipeLazy(
+  toAsync<number>,
+  map(async (n) => n + 10),
+  filter((n) => n % 2 === 0),
+  toArray,
+);
+await addAndFilterAsync(Promise.resolve(values)); // [12, 14]
+await addAndFilterAsync(values.map((n) => Promise.resolve(n))); // [12, 14]
 ```
 
 see [toAsync](https://fxts.dev/ja/api/toAsync)<!-- -->, [map](https://fxts.dev/ja/api/map)<!-- -->, [filter](https://fxts.dev/ja/api/filter)

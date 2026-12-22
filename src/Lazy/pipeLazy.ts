@@ -10,6 +10,22 @@ import type ReturnPipeType from "../types/ReturnPipeType";
  *
  * @example
  * ```ts
+ * // Only the first step needs a parameter type.
+ * const addAndDouble = pipeLazy(
+ *   (n: number) => n + 1,
+ *   (n) => n * 2,
+ * );
+ * addAndDouble(1); // 4
+ * await addAndDouble(Promise.resolve(1)); // 4
+ *
+ * // If a step returns a promise, the next step receives its resolved value.
+ * const addAndFormat = pipeLazy(
+ *   (n: number) => n + 1,
+ *   async (n) => n * 2,
+ *   (n) => `result: ${n}`,
+ * );
+ * await addAndFormat(1); // "result: 4"
+ *
  * // Specialize a generic first step without wrapping it in a callback.
  * const first = pipeLazy(head<string>);
  * first("hello"); // "h"
