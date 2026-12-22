@@ -4,38 +4,51 @@ import type Awaited from "../types/Awaited";
 import type ReturnPipeType from "../types/ReturnPipeType";
 
 /**
- * Make function, that performs left to right function composition.
- * All arguments must be unary.
+ * Returns a function that applies the steps from left to right.
+ * Each step takes one argument. Give the first step an input type so that
+ * TypeScript can infer the types of the remaining steps.
  *
  * @example
  * ```ts
- * pipeLazy(
- *  map(a => a + 10),
- *  filter(a => a % 2 === 0),
- *  toArray,
- * )([1, 2, 3, 4, 5]); // [12, 14]
+ * // Only the first step needs a parameter type.
+ * const addAndDouble = pipeLazy(
+ *   (n: number) => n + 1,
+ *   (n) => n * 2,
+ * );
+ * addAndDouble(1); // 4
+ * await addAndDouble(Promise.resolve(1)); // 4
  *
- * await pipeLazy(
- *  map(a => a + 10),
- *  filter(a => a % 2 === 0),
- *  toArray,
- * )(Promise.resolve([1, 2, 3, 4, 5])); // [12, 14]
+ * // If a step returns a promise, the next step receives its resolved value.
+ * const addAndFormat = pipeLazy(
+ *   (n: number) => n + 1,
+ *   async (n) => n * 2,
+ *   (n) => `result: ${n}`,
+ * );
+ * await addAndFormat(1); // "result: 4"
  *
- * // if you want to use asynchronous callback
- * await pipeLazy(
- *  toAsync,
- *  map(async (a) => a + 10),
- *  filter((a) => a % 2 === 0),
- *  toArray,
- * )(Promise.resolve([1, 2, 3, 4, 5])); // [12, 14]
+ * // Specialize a generic first step without wrapping it in a callback.
+ * const first = pipeLazy(head<string>);
+ * first("hello"); // "h"
+ * first(""); // undefined
  *
- * // with toAsync
- * await pipeLazy(
- *  toAsync,
- *  map(a => a + 10),
- *  filter(a => a % 2 === 0),
- *  toArray,
- * )([Promise.resolve(1), Promise.resolve(2), Promise.resolve(3), Promise.resolve(4), Promise.resolve(5)]); // [12, 14]
+ * const addAndFilter = pipeLazy(
+ *   (values: number[]) => map((n) => n + 10, values),
+ *   filter((n) => n % 2 === 0),
+ *   toArray,
+ * );
+ * const values = [1, 2, 3, 4, 5];
+ * addAndFilter(values); // [12, 14]
+ * await addAndFilter(Promise.resolve(values)); // [12, 14]
+ *
+ * // Use toAsync for asynchronous callbacks or promised elements.
+ * const addAndFilterAsync = pipeLazy(
+ *   toAsync<number>,
+ *   map(async (n) => n + 10),
+ *   filter((n) => n % 2 === 0),
+ *   toArray,
+ * );
+ * await addAndFilterAsync(Promise.resolve(values)); // [12, 14]
+ * await addAndFilterAsync(values.map((n) => Promise.resolve(n))); // [12, 14]
  * ```
  *
  * see {@link https://fxts.dev/api/toAsync | toAsync},

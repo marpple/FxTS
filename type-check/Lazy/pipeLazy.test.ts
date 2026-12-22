@@ -1,4 +1,4 @@
-import { pipeLazy, throwError } from "../../src";
+import { head, pipeLazy, throwError } from "../../src";
 import * as Test from "../../src/types/Test";
 
 const { checks, check } = Test;
@@ -64,6 +64,24 @@ const res17 = pipeLazy(
 
 const res18 = pipeLazy((a: number) => String(a))(Promise.resolve(2));
 
+const first = pipeLazy(head<string>);
+const res19 = first("hello");
+const res20 = first(Promise.resolve("hello"));
+
+const addAndDouble = pipeLazy(
+  (n: number) => n + 1,
+  (n) => n * 2,
+);
+const res21 = addAndDouble(1);
+const res22 = addAndDouble(Promise.resolve(1));
+
+const addAndFormat = pipeLazy(
+  (n: number) => n + 1,
+  async (n) => n * 2,
+  (n) => `result: ${n}`,
+);
+const res23 = addAndFormat(1);
+
 checks([
   check<typeof res1, string, Test.Pass>(),
   check<typeof res2, number, Test.Pass>(),
@@ -83,4 +101,9 @@ checks([
   check<typeof res16, never, Test.Pass>(),
   check<typeof res17, Promise<never>, Test.Pass>(),
   check<typeof res18, Promise<string>, Test.Pass>(),
+  check<typeof res19, string | undefined, Test.Pass>(),
+  check<typeof res20, Promise<string | undefined>, Test.Pass>(),
+  check<typeof res21, number, Test.Pass>(),
+  check<typeof res22, Promise<number>, Test.Pass>(),
+  check<typeof res23, Promise<string>, Test.Pass>(),
 ]);
