@@ -1,10 +1,24 @@
 import { AsyncFunctionException } from "./_internal/error";
-import { isAsyncIterable, isIterable, isPromise } from "./_internal/utils";
+import {
+  hasOwn,
+  isAsyncIterable,
+  isIterable,
+  isPromise,
+  setOwn,
+} from "./_internal/utils";
 import reduce from "./reduce";
 import type Equals from "./types/Equals";
 import type IterableInfer from "./types/IterableInfer";
 import type Key from "./types/Key";
 import type ReturnValueType from "./types/ReturnValueType";
+
+function addToGroup<A, B extends Key>(group: { [K in B]: A[] }, key: B, a: A) {
+  if (!hasOwn(group, key)) {
+    setOwn(group, key, []);
+  }
+  group[key].push(a);
+  return group;
+}
 
 /**
  * Splits Iterable/AsyncIterable into sets, grouped by the result of running each value through `f`.
@@ -125,7 +139,7 @@ function groupBy<
         if (isPromise(key)) {
           throw new AsyncFunctionException();
         }
-        return (group[key] || (group[key] = [])).push(a), group;
+        return addToGroup(group, key, a);
       },
       obj,
       iterable,
@@ -136,7 +150,7 @@ function groupBy<
     return reduce(
       async (group, a) => {
         const key = await f(a);
-        return (group[key] || (group[key] = [])).push(a), group;
+        return addToGroup(group, key, a);
       },
       obj,
       iterable,
