@@ -46,8 +46,26 @@ const then2 = {
   ],
 };
 
+const words: string[] = [
+  "constructor",
+  "toString",
+  "__proto__",
+  "constructor",
+  "__proto__",
+];
+
 describe("groupBy", function () {
   describe("sync", function () {
+    it("should handle keys that are also property names of 'Object.prototype'", function () {
+      const res = groupBy((a) => a, words);
+      expect(Object.entries(res)).toEqual([
+        ["constructor", ["constructor", "constructor"]],
+        ["toString", ["toString"]],
+        ["__proto__", ["__proto__", "__proto__"]],
+      ]);
+      expect(Object.getPrototypeOf(res)).toBe(Object.prototype);
+    });
+
     it("should be grouped by callback to given 'Iterable'", function () {
       const res = groupBy((a) => a.category, given);
       expect(res).toEqual(then1);
@@ -83,6 +101,15 @@ describe("groupBy", function () {
   });
 
   describe("async", function () {
+    it("should handle keys that are also property names of 'Object.prototype'", async function () {
+      const res = await groupBy((a) => a, toAsync(words));
+      expect(Object.entries(res)).toEqual([
+        ["constructor", ["constructor", "constructor"]],
+        ["toString", ["toString"]],
+        ["__proto__", ["__proto__", "__proto__"]],
+      ]);
+    });
+
     it("should be grouped by the callback to given 'AsyncIterable'", async function () {
       const res = await groupBy((a) => a.category, toAsync(given));
       expect(res).toEqual(then1);

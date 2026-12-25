@@ -1,15 +1,21 @@
 import { AsyncFunctionException } from "./_internal/error";
-import { isAsyncIterable, isIterable, isPromise } from "./_internal/utils";
+import {
+  hasOwn,
+  isAsyncIterable,
+  isIterable,
+  isPromise,
+  setOwn,
+} from "./_internal/utils";
 import reduce from "./reduce";
 import type IterableInfer from "./types/IterableInfer";
 import type Key from "./types/Key";
 import type ReturnValueType from "./types/ReturnValueType";
 
 function incSel<B extends Key>(parent: { [K in B]: number }, k: B) {
-  if (parent[k]) {
+  if (hasOwn(parent, k)) {
     parent[k]++;
   } else {
-    parent[k] = 1;
+    setOwn(parent, k, 1);
   }
   return parent;
 }

@@ -57,3 +57,23 @@ export const isPromise = <T>(a: Promise<T> | T): a is Promise<T> => {
 
   return false;
 };
+
+export const hasOwn = (obj: object, key: PropertyKey): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
+/**
+ * Sets an own property of `obj`. Unlike an assignment, this also works for the
+ * key `__proto__`, which would otherwise change the prototype.
+ */
+export const setOwn = (obj: object, key: PropertyKey, value: unknown): void => {
+  if (key === "__proto__") {
+    Object.defineProperty(obj, key, {
+      value,
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
+  } else {
+    (obj as Record<PropertyKey, unknown>)[key] = value;
+  }
+};
