@@ -14,6 +14,13 @@ describe("join", function () {
       expect(join(", ", "hello")).toEqual("h, e, l, l, o");
     });
 
+    it("should keep the separators around empty strings", function () {
+      expect(join(",", ["", "a"])).toEqual(",a");
+      expect(join(",", ["", "", ""])).toEqual(",,");
+      expect(join(",", ["a", "", "b", ""])).toEqual("a,,b,");
+      expect(join(",", [""])).toEqual("");
+    });
+
     it("should work given it is initial value", function () {
       expect(join("~", [1, 2, 3, 4, 5])).toEqual("1~2~3~4~5");
     });
@@ -44,6 +51,12 @@ describe("join", function () {
   describe("async", function () {
     it("should return an empty string if there are no iterable items", async function () {
       expect(await join(", ", asyncEmpty())).toEqual("");
+    });
+
+    it("should keep the separators around empty strings", async function () {
+      expect(await join(",", toAsync(["", "a"]))).toEqual(",a");
+      expect(await join(",", toAsync(["", "", ""]))).toEqual(",,");
+      expect(await join(",", toAsync(["a", "", "b", ""]))).toEqual("a,,b,");
     });
 
     it("should be discarded elements by length", async function () {

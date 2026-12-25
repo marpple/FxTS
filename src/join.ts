@@ -1,6 +1,4 @@
 import { isAsyncIterable, isIterable } from "./_internal/utils";
-import isString from "./isString";
-import reduce from "./reduce";
 
 type ReturnJoinType<T extends Iterable<unknown> | AsyncIterable<unknown>> =
   T extends Iterable<unknown>
@@ -10,30 +8,23 @@ type ReturnJoinType<T extends Iterable<unknown> | AsyncIterable<unknown>> =
     : never;
 
 function sync<A>(sep: string, iterable: Iterable<A>) {
-  const res = reduce(
-    (a: string, b) => (a == "" ? `${b}` : `${a}${sep}${b}`),
-    "",
-    iterable,
-  );
-  if (res == null) {
-    return "";
+  let res = "";
+  let isFirst = true;
+  for (const item of iterable) {
+    res += isFirst ? `${item}` : `${sep}${item}`;
+    isFirst = false;
   }
-
-  return isString(res) ? res : String(res);
+  return res;
 }
 
-function async<A>(sep: string, iterable: AsyncIterable<A>) {
-  return reduce(
-    (a: string, b) => (a == "" ? `${b}` : `${a}${sep}${b}`),
-    "",
-    iterable,
-  ).then((res) => {
-    if (res == null) {
-      return "";
-    }
-
-    return isString(res) ? res : String(res);
-  });
+async function async<A>(sep: string, iterable: AsyncIterable<A>) {
+  let res = "";
+  let isFirst = true;
+  for await (const item of iterable) {
+    res += isFirst ? `${item}` : `${sep}${item}`;
+    isFirst = false;
+  }
+  return res;
 }
 
 /**
