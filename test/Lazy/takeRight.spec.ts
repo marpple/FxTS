@@ -40,6 +40,14 @@ describe("takeRight", function () {
       expect(res5).toEqual([1, 2, 3, 4]);
     });
 
+    it("should be able to take falsy elements", function () {
+      const arr = [1, 0, "", false, null, undefined, NaN];
+
+      expect(toArray(takeRight(6, arr))).toEqual(arr.slice(-6));
+      expect(toArray(takeRight(10, arr))).toEqual(arr);
+      expect(toArray(takeRight(6, new Set(arr)))).toEqual(arr.slice(-6));
+    });
+
     it("should be able to be used as a curried function in the pipeline", function () {
       const res1 = pipe(
         [1, 2, 3, 4, 5, 6],
@@ -89,6 +97,24 @@ describe("takeRight", function () {
 
       const res5 = await toArray(takeRight(5, toAsync([1, 2, 3, 4])));
       expect(res5).toEqual([1, 2, 3, 4]);
+    });
+
+    it("should be able to take falsy elements", async function () {
+      const arr = [1, 0, "", false, null, undefined, NaN];
+
+      const res1 = await toArray(takeRight(6, toAsync(arr)));
+      expect(res1).toEqual(arr.slice(-6));
+
+      const res2 = await toArray(takeRight(10, toAsync(arr)));
+      expect(res2).toEqual(arr);
+
+      const res3 = await pipe(
+        toAsync(arr),
+        takeRight(6),
+        concurrent(3),
+        toArray,
+      );
+      expect(res3).toEqual(arr.slice(-6));
     });
 
     it("should be able to be used as a curried function in the pipeline", async function () {
