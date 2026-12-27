@@ -4,6 +4,7 @@ import {
   join,
   map,
   pipe,
+  range,
   sum,
   take,
   toArray,
@@ -34,6 +35,27 @@ describe("transpose", function () {
       const res = toArray(transpose([1, 2], [3], [], [4, 5, 6], [7], [8, 9]));
 
       expect(res).toEqual([[1, 3, 4, 7, 8], [2, 5, 9], [6]]);
+    });
+
+    it("should transpose single-pass iterators", function () {
+      const costs = new Map([
+        ["paper", 41],
+        ["ink", 13],
+        ["postage", 0],
+      ]);
+
+      expect(toArray(transpose(costs.keys(), costs.values()))).toEqual([
+        ["paper", 41],
+        ["ink", 13],
+        ["postage", 0],
+      ]);
+
+      const amounts = map((x) => x * 10, [1, 2, 3]);
+      expect(toArray(transpose(amounts, range(1, 3)))).toEqual([
+        [10, 1],
+        [20, 2],
+        [30],
+      ]);
     });
 
     it("should be able to be used in the pipeline", function () {

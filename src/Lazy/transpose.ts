@@ -1,7 +1,5 @@
 import { isAsyncIterable, isIterable, toIterator } from "../_internal/utils";
 import isUndefined from "../isUndefined";
-import max from "../max";
-import nth from "../nth";
 import pipe from "../pipe";
 import size from "../size";
 import toArray from "../toArray";
@@ -15,12 +13,18 @@ import toAsync from "./toAsync";
 function* sync(
   iterable: Iterable<Iterable<unknown>>,
 ): IterableIterator<Iterable<unknown>> {
-  const maxLen = pipe(iterable, map(size), max);
+  const iterators = toArray(iterable).map((value) => value[Symbol.iterator]());
 
-  for (let index = 0; index < maxLen; index++) {
+  for (;;) {
+    const headIterators = toArray(
+      map((iterator) => iterator.next(), iterators),
+    );
+
+    if (headIterators.every(({ done }) => done)) return;
+
     yield pipe(
-      iterable,
-      map(nth(index)),
+      headIterators,
+      map(({ value }) => value),
       filter((value) => !isUndefined(value)),
       toArray,
     );
