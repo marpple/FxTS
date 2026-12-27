@@ -13,19 +13,17 @@ import concurrent, {
 function* sync<A>(length: number, iterable: Iterable<A>): IterableIterator<A> {
   const arr =
     isArray(iterable) || isString(iterable) ? iterable : toArray(iterable);
-  const index = arr.length - length;
+  const index = Math.max(arr.length - length, 0);
   for (let i = index; i < arr.length; i++) {
-    if (arr[i]) yield arr[i] as A;
+    yield arr[i] as A;
   }
 }
 
 async function* asyncSequential<T>(length: number, iterable: AsyncIterable<T>) {
   const arr = await toArray(iterable);
-  const index = arr.length - length;
+  const index = Math.max(arr.length - length, 0);
   for (let i = index; i < arr.length; i++) {
-    if (arr[i]) {
-      yield arr[i];
-    }
+    yield arr[i];
   }
 }
 
