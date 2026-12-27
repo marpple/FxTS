@@ -209,6 +209,70 @@ describe("isEqual", function () {
     });
   });
 
+  describe("built-in objects", function () {
+    it("should compare Errors by name, message, cause and own properties", function () {
+      expect(isEqual(new Error("a"), new Error("a"))).toBe(true);
+      expect(isEqual(new Error("a"), new Error("b"))).toBe(false);
+      expect(isEqual(new TypeError("a"), new Error("a"))).toBe(false);
+
+      const withDetails = (cause: unknown, code: number) =>
+        Object.assign(new Error("a"), { cause, code });
+      expect(isEqual(withDetails(1, 1), withDetails(1, 1))).toBe(true);
+      expect(isEqual(withDetails(1, 1), withDetails(2, 1))).toBe(false);
+      expect(isEqual(withDetails(1, 1), withDetails(1, 2))).toBe(false);
+    });
+
+    it("should compare URLs by href", function () {
+      expect(
+        isEqual(new URL("https://a.com/x"), new URL("https://a.com/x")),
+      ).toBe(true);
+      expect(
+        isEqual(new URL("https://a.com/x"), new URL("https://b.com/x")),
+      ).toBe(false);
+    });
+
+    it("should compare ArrayBuffers and binary views by type and bytes", function () {
+      const bytes = (...values: number[]) => new Uint8Array(values);
+
+      expect(isEqual(new ArrayBuffer(1), new ArrayBuffer(2))).toBe(false);
+      expect(isEqual(new ArrayBuffer(2), new ArrayBuffer(2))).toBe(true);
+      expect(isEqual(bytes(1), bytes(1))).toBe(true);
+      expect(isEqual(bytes(1), bytes(2))).toBe(false);
+      expect(isEqual(bytes(1), new Uint16Array([1]))).toBe(false);
+      expect(
+        isEqual(new DataView(bytes(1).buffer), new DataView(bytes(2).buffer)),
+      ).toBe(false);
+      expect(
+        isEqual(
+          new DataView(bytes(1, 2).buffer),
+          new DataView(bytes(1, 2).buffer),
+        ),
+      ).toBe(true);
+    });
+
+    it("should compare boxed primitives by value and type", function () {
+      expect(isEqual(new Number(1), new Number(1))).toBe(true);
+      expect(isEqual(new Number(1), new Number(2))).toBe(false);
+      expect(isEqual(new Number(NaN), new Number(NaN))).toBe(true);
+      expect(isEqual(new Number(-0), new Number(0))).toBe(true);
+      expect(isEqual(new String("a"), new String("b"))).toBe(false);
+      expect(isEqual(new Boolean(true), new Boolean(false))).toBe(false);
+      expect(isEqual(new Number(1), 1)).toBe(false);
+    });
+
+    it("should require objects with different prototypes to be unequal", function () {
+      class A {
+        constructor(public value: number) {}
+      }
+      class B {
+        constructor(public value: number) {}
+      }
+
+      expect(isEqual(new A(1), new A(1))).toBe(true);
+      expect(isEqual(new A(1), new B(1))).toBe(false);
+    });
+  });
+
   describe("null and undefined", function () {
     it("should return true for same nil values", function () {
       expect(isEqual(null, null)).toBe(true);

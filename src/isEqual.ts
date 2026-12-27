@@ -22,6 +22,33 @@ const isPermutation = (as: unknown[], bs: unknown[]): boolean => {
   return true;
 };
 
+const BOXED_PRIMITIVE_TAGS = new Set([
+  "[object Number]",
+  "[object String]",
+  "[object Boolean]",
+  "[object BigInt]",
+  "[object Symbol]",
+]);
+
+const isBoxedPrimitive = (value: unknown): boolean => {
+  return BOXED_PRIMITIVE_TAGS.has(Object.prototype.toString.call(value));
+};
+
+const sameBytes = (
+  a: ArrayBufferLike,
+  aOffset: number,
+  b: ArrayBufferLike,
+  bOffset: number,
+  length: number,
+): boolean => {
+  const aBytes = new Uint8Array(a, aOffset, length);
+  const bBytes = new Uint8Array(b, bOffset, length);
+  for (let i = 0; i < length; i++) {
+    if (aBytes[i] !== bBytes[i]) return false;
+  }
+  return true;
+};
+
 /**
  * Performs a deep equality comparison between `a` and `b`.
  *
@@ -33,7 +60,8 @@ const isPermutation = (as: unknown[], bs: unknown[]): boolean => {
  * Supported types: primitives (`NaN` is treated as equal to `NaN`),
  * Object (nested, key order irrelevant), Array (order sensitive),
  * Date (compared by `getTime`), RegExp (compared by `source` and `flags`),
- * Map (keys and values are deeply compared), Set (order irrelevant).
+ * Map (keys and values are deeply compared), Set (order irrelevant),
+ * Error, URL, ArrayBuffer, binary views, and boxed primitives.
  * Values of different types are never equal, and functions are compared by
  * reference only.
  *
@@ -82,6 +110,8 @@ function isEqual(a: unknown, b: unknown): boolean {
     return a === b || (a !== a && b !== b);
   }
 
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+
   if (a instanceof Date || b instanceof Date) {
     if (!(a instanceof Date && b instanceof Date)) return false;
     return a.getTime() === b.getTime();
@@ -90,6 +120,52 @@ function isEqual(a: unknown, b: unknown): boolean {
   if (a instanceof RegExp || b instanceof RegExp) {
     if (!(a instanceof RegExp && b instanceof RegExp)) return false;
     return a.source === b.source && a.flags === b.flags;
+  }
+
+  if (a instanceof Error || b instanceof Error) {
+    if (!(a instanceof Error && b instanceof Error)) return false;
+    if (a.name !== b.name || a.message !== b.message) return false;
+    const aDetails = a as Error & { cause?: unknown; errors?: unknown };
+    const bDetails = b as Error & { cause?: unknown; errors?: unknown };
+    if (!isEqual(aDetails.cause, bDetails.cause)) return false;
+    if (!isEqual(aDetails.errors, bDetails.errors)) return false;
+  }
+
+  if (a instanceof URL || b instanceof URL) {
+    if (!(a instanceof URL && b instanceof URL)) return false;
+    if (a.href !== b.href) return false;
+  }
+
+  if (a instanceof ArrayBuffer || b instanceof ArrayBuffer) {
+    if (!(a instanceof ArrayBuffer && b instanceof ArrayBuffer)) return false;
+    if (a.byteLength !== b.byteLength) return false;
+    return sameBytes(a, 0, b, 0, a.byteLength);
+  }
+
+  if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
+    if (!(ArrayBuffer.isView(a) && ArrayBuffer.isView(b))) return false;
+    if (a.byteLength !== b.byteLength) return false;
+    return sameBytes(
+      a.buffer,
+      a.byteOffset,
+      b.buffer,
+      b.byteOffset,
+      a.byteLength,
+    );
+  }
+
+  const aIsBoxed = isBoxedPrimitive(a);
+  const bIsBoxed = isBoxedPrimitive(b);
+  if (aIsBoxed || bIsBoxed) {
+    if (!aIsBoxed || !bIsBoxed) return false;
+    if (
+      Object.prototype.toString.call(a) !== Object.prototype.toString.call(b)
+    ) {
+      return false;
+    }
+    const aValue = (a as { valueOf(): unknown }).valueOf();
+    const bValue = (b as { valueOf(): unknown }).valueOf();
+    return aValue === bValue || (aValue !== aValue && bValue !== bValue);
   }
 
   if (a instanceof Map || b instanceof Map) {
