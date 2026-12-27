@@ -42,6 +42,20 @@ describe("memoize", function () {
     expect(callCount).toEqual(1);
   });
 
+  it("should cache object and primitive keys together", () => {
+    const fn = jest.fn((options?: { verbose: boolean }) =>
+      options?.verbose ? "verbose" : "none",
+    );
+    const memoized = memoize(fn);
+    const options = { verbose: true };
+
+    expect(memoized(options)).toBe("verbose");
+    expect(memoized()).toBe("none");
+    expect(memoized(options)).toBe("verbose");
+    expect(memoized()).toBe("none");
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
   it("should be use only `WeakMap` or `Map` to `cache`", () => {
     const temp = (a: number) => a;
     const memoized = memoize(temp);
