@@ -21,6 +21,14 @@ describe("join", function () {
       expect(join(",", [""])).toEqual("");
     });
 
+    it("should treat null and undefined as empty strings", function () {
+      expect(join(",", ["a", null, "b"])).toEqual("a,,b");
+      expect(join(",", ["a", undefined, "b"])).toEqual("a,,b");
+      expect(join(",", [null])).toEqual("");
+      expect(join(",", [undefined, null])).toEqual(",");
+      expect(join(",", [0, false, NaN])).toEqual("0,false,NaN");
+    });
+
     it("should work given it is initial value", function () {
       expect(join("~", [1, 2, 3, 4, 5])).toEqual("1~2~3~4~5");
     });
@@ -57,6 +65,13 @@ describe("join", function () {
       expect(await join(",", toAsync(["", "a"]))).toEqual(",a");
       expect(await join(",", toAsync(["", "", ""]))).toEqual(",,");
       expect(await join(",", toAsync(["a", "", "b", ""]))).toEqual("a,,b,");
+    });
+
+    it("should treat null and undefined as empty strings", async function () {
+      expect(await join(",", toAsync(["a", null, "b"]))).toEqual("a,,b");
+      expect(await join(",", toAsync(["a", undefined, "b"]))).toEqual("a,,b");
+      expect(await join(",", toAsync([null]))).toEqual("");
+      expect(await join(",", toAsync([undefined, null]))).toEqual(",");
     });
 
     it("should be discarded elements by length", async function () {

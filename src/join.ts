@@ -7,11 +7,13 @@ type ReturnJoinType<T extends Iterable<unknown> | AsyncIterable<unknown>> =
     ? Promise<string>
     : never;
 
+const toStr = (item: unknown) => (item == null ? "" : `${item}`);
+
 function sync<A>(sep: string, iterable: Iterable<A>) {
   let res = "";
   let isFirst = true;
   for (const item of iterable) {
-    res += isFirst ? `${item}` : `${sep}${item}`;
+    res += isFirst ? toStr(item) : `${sep}${toStr(item)}`;
     isFirst = false;
   }
   return res;
@@ -21,7 +23,7 @@ async function async<A>(sep: string, iterable: AsyncIterable<A>) {
   let res = "";
   let isFirst = true;
   for await (const item of iterable) {
-    res += isFirst ? `${item}` : `${sep}${item}`;
+    res += isFirst ? toStr(item) : `${sep}${toStr(item)}`;
     isFirst = false;
   }
   return res;
@@ -29,6 +31,7 @@ async function async<A>(sep: string, iterable: AsyncIterable<A>) {
 
 /**
  * Returns all elements in the given iterable into a string separated by separator.
+ * Like `Array.prototype.join`, `null` and `undefined` elements become empty strings.
  *
  * @example
  * ```ts
