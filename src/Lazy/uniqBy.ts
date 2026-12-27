@@ -3,7 +3,50 @@ import pipe from "../pipe";
 import pipe1 from "../pipe1";
 import type IterableInfer from "../types/IterableInfer";
 import type ReturnIterableIteratorType from "../types/ReturnIterableIteratorType";
+import concurrent, {
+  isConcurrent,
+  type Concurrent,
+  type ConcurrentArg,
+} from "./concurrent";
 import filter from "./filter";
+import map from "./map";
+
+async function* asyncSequential<A, B>(
+  iterable: AsyncIterable<[B, A]>,
+): AsyncIterableIterator<A> {
+  const s = new Set<B>();
+  for await (const [key, item] of iterable) {
+    if (!s.has(key)) {
+      s.add(key);
+      yield item;
+    }
+  }
+}
+
+function async<A, B>(
+  f: (a: A) => B,
+  iterable: AsyncIterable<A>,
+): AsyncIterableIterator<A> {
+  // The keys may settle in any order, but are compared in the order of the elements.
+  const entries = map(
+    (a) => pipe1(f(a), (key): [unknown, A] => [key, a]),
+    iterable,
+  ) as AsyncIterableIterator<[unknown, A]>;
+  let _iterator: AsyncIterator<A, unknown, ConcurrentArg>;
+  return {
+    async next(_concurrent?: Concurrent) {
+      if (_iterator === undefined) {
+        _iterator = isConcurrent(_concurrent)
+          ? asyncSequential(concurrent(_concurrent.length, entries))
+          : asyncSequential(entries);
+      }
+      return _iterator.next(_concurrent);
+    },
+    [Symbol.asyncIterator]() {
+      return this;
+    },
+  };
+}
 
 /**
  * Unlike {@link https://fxts.dev/api/uniq | uniq} returns Iterable/AsyncIterable
@@ -98,11 +141,8 @@ function uniqBy<A extends Iterable<unknown> | AsyncIterable<unknown>, B>(
     ) as IterableIterator<A>;
   }
 
-  if (isAsyncIterable(iterable)) {
-    return pipe(
-      iterable,
-      filter((a) => pipe1(f(a), checkAndAdd)),
-    ) as AsyncIterableIterator<A>;
+  if (isAsyncIterable<IterableInfer<A>>(iterable)) {
+    return async(f, iterable) as AsyncIterableIterator<any>;
   }
 
   throw new TypeError("'iterable' must be type of Iterable or AsyncIterable");

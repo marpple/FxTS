@@ -1,5 +1,6 @@
 import { AsyncFunctionException } from "../_internal/error";
 import { isAsyncIterable, isIterable, isPromise } from "../_internal/utils";
+import pipe1 from "../pipe1";
 import type IterableInfer from "../types/IterableInfer";
 import type ReturnIterableIteratorType from "../types/ReturnIterableIteratorType";
 import concurrent, {
@@ -7,6 +8,7 @@ import concurrent, {
   type Concurrent,
   type ConcurrentArg,
 } from "./concurrent";
+import map from "./map";
 
 function* sync<A, B>(f: (a: A) => B, iterable: Iterable<A>) {
   for (const item of iterable) {
@@ -58,6 +60,16 @@ function asyncSequential<A, B>(
   };
 }
 
+// The callbacks may settle in any order, so the end is decided in the order of the elements.
+async function* asyncConcurrent<A>(iterable: AsyncIterable<[unknown, A]>) {
+  for await (const [cond, item] of iterable) {
+    yield item;
+    if (cond) {
+      break;
+    }
+  }
+}
+
 function async<A, B>(
   f: (a: A) => B,
   iterable: AsyncIterable<A>,
@@ -67,7 +79,15 @@ function async<A, B>(
     async next(_concurrent?: Concurrent) {
       if (_iterator === undefined) {
         _iterator = isConcurrent(_concurrent)
-          ? asyncSequential(f, concurrent(_concurrent.length, iterable))
+          ? asyncConcurrent(
+              concurrent(
+                _concurrent.length,
+                map(
+                  (a) => pipe1(f(a), (cond): [unknown, A] => [cond, a]),
+                  iterable,
+                ),
+              ),
+            )
           : asyncSequential(f, iterable);
       }
       return _iterator.next(_concurrent);
