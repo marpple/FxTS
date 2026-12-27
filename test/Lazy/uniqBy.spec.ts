@@ -1,4 +1,13 @@
-import { filter, map, pipe, toArray, toAsync, uniqBy } from "../../src/index";
+import {
+  concurrent,
+  delay,
+  filter,
+  map,
+  pipe,
+  toArray,
+  toAsync,
+  uniqBy,
+} from "../../src/index";
 import { Concurrent } from "../../src/Lazy/concurrent";
 import { generatorMock } from "../utils";
 
@@ -110,6 +119,24 @@ describe("uniqBy", function () {
       );
 
       expect(res).toEqual([12, 14]);
+    });
+
+    it("should keep the first of the duplicate values when job works concurrently", async function () {
+      const res1 = await pipe(
+        toAsync([1, 7, 2, 8]),
+        uniqBy((a) => delay(a < 5 ? 50 : 10, a % 2)),
+        concurrent(4),
+        toArray,
+      );
+      expect(res1).toEqual([1, 2]);
+
+      const res2 = await pipe(
+        toAsync([delay(50, 3), delay(10, 1), delay(30, 3), delay(10, 2)]),
+        uniqBy((a) => a),
+        concurrent(4),
+        toArray,
+      );
+      expect(res2).toEqual([3, 1, 2]);
     });
 
     it("should be passed concurrent object when job works concurrently", async function () {
