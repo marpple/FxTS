@@ -36,6 +36,8 @@ function memoize<
   F extends (...args: any[]) => any,
   R extends (...args: any[]) => any,
 >(f: F, resolver?: R) {
+  let fallbackCache: Map<unknown, ReturnType<F>> | undefined;
+  let fallbackCacheOwner: WeakMap<object, ReturnType<F>> | undefined;
   const memoized = (...args: Parameters<typeof f>): ReturnType<F> => {
     const key = typeof resolver === "function" ? resolver(...args) : args[0];
     const _self = memoized as any;
@@ -48,12 +50,29 @@ function memoize<
       throw new TypeError("`cache` should only use `WeakMap`, `Map`");
     }
 
-    if (cache.has(key)) {
+    let targetCache: Map<unknown, ReturnType<F>> | WeakMap<any, ReturnType<F>> =
+      cache;
+    if (cache instanceof WeakMap) {
+      if (cache !== fallbackCacheOwner) {
+        fallbackCacheOwner = cache;
+        fallbackCache = new Map();
+      }
+      const isWeakKey =
+        key !== null && (typeof key === "object" || typeof key === "function");
+      if (!isWeakKey) {
+        targetCache = fallbackCache!;
+      }
+    } else {
+      fallbackCacheOwner = undefined;
+      fallbackCache = undefined;
+    }
+
+    if (targetCache.has(key)) {
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      return cache.get(key)!;
+      return targetCache.get(key)!;
     }
     const result = f(...args);
-    cache.set(key, result);
+    targetCache.set(key, result);
     return result;
   };
   return memoized;
