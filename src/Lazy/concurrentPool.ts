@@ -1,6 +1,7 @@
 import { isAsyncIterable } from "../_internal/utils";
 import identity from "../identity";
 import type { Reject, Resolve } from "../types/Utils";
+import { Concurrent, type ConcurrentArg } from "./concurrent";
 import map from "./map";
 
 type Item<T> = {
@@ -63,7 +64,8 @@ function concurrentPool<A>(
 
   const consumer: [Resolve<A>, Reject, number][] = [];
   const itemMap: Map<number, Item<A>> = new Map();
-  const iterator = iterable[Symbol.asyncIterator]();
+  const iterator: AsyncIterator<A, unknown, ConcurrentArg> =
+    iterable[Symbol.asyncIterator]();
 
   let finished = false;
   let prev = Promise.resolve();
@@ -85,7 +87,7 @@ function concurrentPool<A>(
     fillId = fillId % Number.MAX_SAFE_INTEGER;
     try {
       const item = {
-        success: await iterator.next(),
+        success: await iterator.next(Concurrent.of(length)),
       } as Item<A>;
       idleWorkers++;
 

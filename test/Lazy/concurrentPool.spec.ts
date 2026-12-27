@@ -1,4 +1,20 @@
-import { concurrentPool, delay, pipe, toAsync } from "../../src/index";
+import {
+  append,
+  concurrentPool,
+  delay,
+  filter,
+  flat,
+  flatMap,
+  map,
+  pipe,
+  range,
+  takeUntilInclusive,
+  takeWhile,
+  toArray,
+  toAsync,
+  uniq,
+  zipWithIndex,
+} from "../../src/index";
 
 describe("concurrentPool", function () {
   it("should be consumed 'AsyncIterable' concurrently (concurrency 1)", async function () {
@@ -192,5 +208,66 @@ describe("concurrentPool regressions", function () {
     await iter.next().catch(() => undefined);
     await sleep(30);
     expect(pullsAfterThrow).toBe(0);
+  });
+});
+
+describe("concurrentPool with other functions before it", function () {
+  type Case = [
+    string,
+    (iterable: AsyncIterable<number>) => AsyncIterable<unknown>,
+    unknown[],
+  ];
+  const cases: Case[] = [
+    ["append", (a) => append(4, a), [1, 2, 3, 1, 4]],
+    ["flat", (a) => flat(map((n) => [n, n], a)), [1, 1, 2, 2, 3, 3, 1, 1]],
+    ["flatMap", (a) => flatMap((n) => (n === 2 ? [] : [n]), a), [1, 3, 1]],
+    [
+      "takeUntilInclusive",
+      (a) => takeUntilInclusive((n) => delay(40 - n * 10, n > 1), a),
+      [1, 2],
+    ],
+    [
+      "takeWhile",
+      (a) => takeWhile((n) => delay(40 - n * 10, n < 3), a),
+      [1, 2],
+    ],
+    ["uniq", (a) => uniq(a), [1, 2, 3]],
+    // prettier-ignore
+    ["zipWithIndex", (a) => zipWithIndex(a), [[0, 1], [1, 2], [2, 3], [3, 1]]],
+  ];
+
+  it.each(cases)(
+    "should keep all elements in order: %s",
+    async function (_, f, expected) {
+      const source = toAsync([
+        delay(60, 1),
+        delay(10, 2),
+        delay(30, 3),
+        delay(10, 1),
+      ]);
+      const res = await toArray(concurrentPool(4, f(source)));
+
+      expect(res).toEqual(expected);
+    },
+  );
+
+  it("should evaluate them concurrently", async function () {
+    let running = 0;
+    let max = 0;
+    const res = await pipe(
+      toAsync(range(1, 10)),
+      map(async (a) => {
+        max = Math.max(max, ++running);
+        await delay(10);
+        running--;
+        return a;
+      }),
+      filter((a) => a % 2 === 0),
+      concurrentPool(3),
+      toArray,
+    );
+
+    expect(res).toEqual([2, 4, 6, 8]);
+    expect(max).toEqual(3);
   });
 });

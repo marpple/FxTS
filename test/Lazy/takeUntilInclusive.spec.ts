@@ -177,6 +177,24 @@ describe("takeUntilInclusive", function () {
       expect(res).toEqual([12, 14, 16, 18, 20, 22]);
     }, 850);
 
+    it("should be able to take the element until the async callback result is truthy concurrently", async function () {
+      const res1 = await pipe(
+        toAsync([6, 3, 1]),
+        takeUntilInclusive((a) => delay(a * 10, a % 3 === 0)),
+        concurrent(2),
+        toArray,
+      );
+      expect(res1).toEqual([6]);
+
+      const res2 = await pipe(
+        toAsync([5, 6, 1, 2]),
+        takeUntilInclusive((a) => delay(a * 10, a % 3 === 0)),
+        concurrent(4),
+        toArray,
+      );
+      expect(res2).toEqual([5, 6]);
+    });
+
     it("should be passed concurrent object when job works concurrently", async function () {
       const mock = generatorMock();
       const iter = takeUntilInclusive((a) => a, mock);
