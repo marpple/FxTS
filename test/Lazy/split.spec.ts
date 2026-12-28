@@ -33,6 +33,12 @@ describe("split", function () {
       expect([...iter]).toEqual(["a", "b", "c", "d", "e", "f", "g", ""]);
     });
 
+    it("should be splited by separator longer than one character", function () {
+      expect([...split(", ", "a, b, c")]).toEqual(["a", "b", "c"]);
+      expect([...split("--", "a-b--c--")]).toEqual(["a-b", "c", ""]);
+      expect([...split("aab", "aaabaab")]).toEqual(["a", "", ""]);
+    });
+
     it("should be splited by separator(unicode)", function () {
       const iter = split(",", "👍,😀,🙇‍♂️,🤩,🎉");
       expect([...iter]).toEqual(["👍", "😀", "🙇‍♂️", "🤩", "🎉"]);
@@ -82,6 +88,17 @@ describe("split", function () {
         acc.push(a);
       }
       expect(acc).toEqual(["a", "b", "c", "d", "e", "f", "g", ""]);
+    });
+
+    it("should be splited by separator longer than one character", async function () {
+      const res = await toArray(split(", ", toAsync("a, b, c")));
+      expect(res).toEqual(["a", "b", "c"]);
+    });
+
+    it("should be splited by separator spread over several chunks", async function () {
+      const chunks = toAsync(["a\n", "\nb", "\n\nc\n\nd\n"]);
+      const res = await toArray(split("\n\n", chunks));
+      expect(res).toEqual(["a", "b", "c", "d\n"]);
     });
 
     it("should be splited by separator(unicode)", async function () {
