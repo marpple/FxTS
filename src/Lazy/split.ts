@@ -7,48 +7,87 @@ import concurrent, {
 } from "./concurrent";
 
 function* sync(sep: string, iterable: Iterable<string>) {
+  if (typeof iterable === "string") {
+    if (sep === "") {
+      return yield* iterable;
+    }
+    if (iterable.length === 0) {
+      return;
+    }
+    let from = 0;
+    let at = iterable.indexOf(sep);
+    while (at !== -1) {
+      yield iterable.slice(from, at);
+      from = at + sep.length;
+      at = iterable.indexOf(sep, from);
+    }
+    yield iterable.slice(from);
+    return;
+  }
+
   if (sep === "") {
-    return yield* iterable;
+    for (const str of iterable) {
+      yield* str;
+    }
+    return;
   }
 
   let acc = "";
-  let chr = "";
-  for (chr of iterable) {
-    if (chr === sep) {
-      yield acc;
+  let rest = ""; // could be the start of a separator, so it is checked again
+  let found = false;
+  for (const str of iterable) {
+    rest += str;
+    let from = 0;
+    let at = rest.indexOf(sep);
+    while (at !== -1) {
+      found = true;
+      yield acc + rest.slice(from, at);
       acc = "";
-    } else {
-      acc += chr;
+      from = at + sep.length;
+      at = rest.indexOf(sep, from);
     }
+    const end = Math.max(rest.length - sep.length + 1, from);
+    acc += rest.slice(from, end);
+    rest = rest.slice(end);
   }
 
-  if (chr === sep) {
-    yield "";
-  } else if (acc.length > 0) {
+  acc += rest;
+  if (found || acc.length > 0) {
     yield acc;
   }
 }
 
 async function* asyncSequential(sep: string, iterable: AsyncIterable<string>) {
   if (sep === "") {
-    return yield* iterable;
+    for await (const str of iterable) {
+      for (const chr of str) {
+        yield chr;
+      }
+    }
+    return;
   }
 
   let acc = "";
-  let chr = "";
-
-  for await (chr of iterable) {
-    if (chr === sep) {
-      yield acc;
+  let rest = ""; // could be the start of a separator, so it is checked again
+  let found = false;
+  for await (const str of iterable) {
+    rest += str;
+    let from = 0;
+    let at = rest.indexOf(sep);
+    while (at !== -1) {
+      found = true;
+      yield acc + rest.slice(from, at);
       acc = "";
-    } else {
-      acc += chr;
+      from = at + sep.length;
+      at = rest.indexOf(sep, from);
     }
+    const end = Math.max(rest.length - sep.length + 1, from);
+    acc += rest.slice(from, end);
+    rest = rest.slice(end);
   }
 
-  if (chr === sep) {
-    yield "";
-  } else if (acc.length > 0) {
+  acc += rest;
+  if (found || acc.length > 0) {
     yield acc;
   }
 }
