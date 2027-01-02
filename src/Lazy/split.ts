@@ -7,8 +7,29 @@ import concurrent, {
 } from "./concurrent";
 
 function* sync(sep: string, iterable: Iterable<string>) {
+  if (typeof iterable === "string") {
+    if (sep === "") {
+      return yield* iterable;
+    }
+    if (iterable.length === 0) {
+      return;
+    }
+    let from = 0;
+    let at = iterable.indexOf(sep);
+    while (at !== -1) {
+      yield iterable.slice(from, at);
+      from = at + sep.length;
+      at = iterable.indexOf(sep, from);
+    }
+    yield iterable.slice(from);
+    return;
+  }
+
   if (sep === "") {
-    return yield* iterable;
+    for (const str of iterable) {
+      yield* str;
+    }
+    return;
   }
 
   let acc = "";
@@ -38,7 +59,12 @@ function* sync(sep: string, iterable: Iterable<string>) {
 
 async function* asyncSequential(sep: string, iterable: AsyncIterable<string>) {
   if (sep === "") {
-    return yield* iterable;
+    for await (const str of iterable) {
+      for (const chr of str) {
+        yield chr;
+      }
+    }
+    return;
   }
 
   let acc = "";

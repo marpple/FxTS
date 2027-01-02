@@ -39,6 +39,16 @@ describe("split", function () {
       expect([...split("aab", "aaabaab")]).toEqual(["a", "", ""]);
     });
 
+    it("should be splited by separator spread over several chunks", function () {
+      const chunks = ["a\n", "\nb", "\n\nc\n\nd\n"];
+      expect([...split("\n\n", chunks)]).toEqual(["a", "b", "c", "d\n"]);
+    });
+
+    it("should split chunks into characters by empty string", function () {
+      const iter = split("", ["ab", "👍c", "", "d"]);
+      expect([...iter]).toEqual(["a", "b", "👍", "c", "d"]);
+    });
+
     it("should be splited by separator(unicode)", function () {
       const iter = split(",", "👍,😀,🙇‍♂️,🤩,🎉");
       expect([...iter]).toEqual(["👍", "😀", "🙇‍♂️", "🤩", "🎉"]);
@@ -101,6 +111,11 @@ describe("split", function () {
       expect(res).toEqual(["a", "b", "c", "d\n"]);
     });
 
+    it("should split chunks into characters by empty string", async function () {
+      const res = await toArray(split("", toAsync(["ab", "👍c", "", "d"])));
+      expect(res).toEqual(["a", "b", "👍", "c", "d"]);
+    });
+
     it("should be splited by separator(unicode)", async function () {
       const acc = [];
       for await (const a of split(",", toAsync("👍,😀,🙇‍♂️,🤩,🎉"))) {
@@ -142,6 +157,23 @@ describe("split", function () {
       );
 
       expect(res).toEqual(["1", "2", "3", "4", "5"]);
+    }, 1050);
+
+    it("should split chunks by empty string when concurrency", async function () {
+      const res = await pipe(
+        toAsync(
+          (function* () {
+            yield delay(500, "ab");
+            yield delay(400, "c");
+            yield delay(300, "de");
+          })(),
+        ),
+        split(""),
+        concurrent(3),
+        toArray,
+      );
+
+      expect(res).toEqual(["a", "b", "c", "d", "e"]);
     }, 1050);
 
     it("should be consumed concurrently", async function () {
